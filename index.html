@@ -3,19 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Graph Demo (WebAssembly)</title>
+    <title>DS&A Demo (WebAssembly)</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
     <style>
         * { box-sizing: border-box; }
         body {
             font-family: system-ui, -apple-system, sans-serif;
-            max-width: 900px;
+            max-width: 1000px;
             margin: 0 auto;
-            padding: 2rem;
+            padding: 1.5rem;
             background: #1a1a2e;
             color: #eee;
         }
-        h1 { color: #00d9ff; }
+        h1 { color: #00d9ff; margin-bottom: 0.5rem; }
+        .subtitle { color: #888; margin-bottom: 1.5rem; }
+        
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.25rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 0.75rem 1.5rem;
+            background: #16213e;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            border-radius: 8px 8px 0 0;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        .tab:hover { color: #00d9ff; }
+        .tab.active {
+            background: #0f3460;
+            color: #00d9ff;
+        }
+        
+        /* Tab content */
+        .tab-content {
+            display: none;
+            background: #16213e;
+            padding: 1.5rem;
+            border-radius: 0 8px 8px 8px;
+        }
+        .tab-content.active { display: block; }
+        
+        /* Controls */
         .controls {
             display: flex;
             gap: 0.5rem;
@@ -29,9 +64,10 @@
             font-size: 1rem;
         }
         input {
-            background: #16213e;
+            background: #1a1a2e;
             color: #eee;
             border: 1px solid #0f3460;
+            width: 120px;
         }
         button {
             background: #0f3460;
@@ -39,290 +75,637 @@
             cursor: pointer;
         }
         button:hover { background: #1a4a7a; }
+        
+        /* Output and visualization */
         #output {
-            background: #16213e;
+            background: #1a1a2e;
             padding: 1rem;
             border-radius: 8px;
             font-family: monospace;
             white-space: pre-wrap;
-            min-height: 60px;
+            min-height: 50px;
+            margin-bottom: 1rem;
         }
-        #cy {
+        .cy-container {
             width: 100%;
-            height: 400px;
-            background: #16213e;
+            height: 350px;
+            background: #1a1a2e;
             border-radius: 8px;
-            margin-top: 1rem;
         }
-        .section { margin-bottom: 1.5rem; }
-        label { display: block; margin-bottom: 0.5rem; color: #888; }
-        .main-buttons {
+        
+        .section { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; color: #888; font-size: 0.9rem; }
+        
+        .info {
+            background: #0f3460;
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        
+        /* Linked list specific */
+        .list-viz {
             display: flex;
-            gap: 0.5rem;
             flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 1rem;
+            background: #1a1a2e;
+            border-radius: 8px;
+            min-height: 80px;
+            align-items: center;
+        }
+        .list-node {
+            display: flex;
+            align-items: center;
+        }
+        .list-node-val {
+            background: #0f3460;
+            border: 2px solid #00d9ff;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .list-arrow {
+            color: #00d9ff;
+            margin: 0 0.25rem;
+        }
+        
+        /* Hash table specific */
+        .hash-viz {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 0.5rem;
+            padding: 1rem;
+            background: #1a1a2e;
+            border-radius: 8px;
+        }
+        .hash-slot {
+            background: #0f3460;
+            border: 1px solid #16213e;
+            padding: 0.5rem;
+            text-align: center;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+        .hash-slot.filled {
+            border-color: #00d9ff;
+        }
+        .hash-slot.deleted {
+            border-color: #ff6b6b;
+            color: #ff6b6b;
+        }
+        .hash-slot-idx {
+            font-size: 0.7rem;
+            color: #666;
+        }
+
+        .highlighted-node {
+            background-color: #00d9ff !important;
+            color: #1a1a2e !important;
         }
     </style>
 </head>
 <body>
-    <h1>Graph Demo</h1>
-    <p>C++ Graph class compiled to WebAssembly</p>
+    <h1>Data Structures & Algorithms</h1>
+    <p class="subtitle">C++ implementations compiled to WebAssembly</p>
 
-    <div class="section">
-        <label>Add Vertex</label>
-        <div class="controls">
-            <input type="text" id="vertexInput" placeholder="vertex name">
-            <button onclick="addVertex()">Add Vertex</button>
-        </div>
+    <div class="tabs">
+        <button class="tab active" onclick="showTab('graph')">Graph</button>
+        <button class="tab" onclick="showTab('tree')">Binary Tree</button>
+        <button class="tab" onclick="showTab('list')">Linked List</button>
+        <button class="tab" onclick="showTab('hash')">Hash Table</button>
     </div>
 
-    <div class="section">
-        <label>Add Edge (directed)</label>
-        <div class="controls">
-            <input type="text" id="edgeFrom" placeholder="from">
-            <input type="text" id="edgeTo" placeholder="to">
-            <button onclick="addEdge()">Add Edge</button>
-        </div>
-    </div>
-
-    <div class="section">
-        <label>Find Path</label>
-        <div class="controls">
-            <input type="text" id="pathFrom" placeholder="from">
-            <input type="text" id="pathTo" placeholder="to">
-            <button onclick="findPath()">Find Path</button>
-        </div>
-    </div>
-
-    <div class="section main-buttons">
-        <button onclick="showGraph()">Show Graph</button>
-        <button onclick="loadExample()">Load Example</button>
-        <button onclick="clearGraph()">Clear Graph</button>
-    </div>
-
-    <div id="output">Loading WebAssembly...</div>
-    <div id="cy"></div>
-
-    <script src="web/graph.js"></script>
-    <script>
-        let graph = null;
-        let cy = null;
+    <!-- GRAPH TAB -->
+    <div id="graph-tab" class="tab-content active">
+        <div class="info">Directed graph with DFS pathfinding</div>
         
-        // Track graph data for visualization
-        let vertices = new Set();
-        let edges = [];
+        <div class="section">
+            <label>Add Vertex</label>
+            <div class="controls">
+                <input type="text" id="g-vertex" placeholder="name">
+                <button onclick="graphAddVertex()">Add</button>
+            </div>
+        </div>
+        
+        <div class="section">
+            <label>Add Edge</label>
+            <div class="controls">
+                <input type="text" id="g-from" placeholder="from">
+                <input type="text" id="g-to" placeholder="to">
+                <button onclick="graphAddEdge()">Add Edge</button>
+            </div>
+        </div>
+        
+        <div class="section">
+            <label>Find Path (DFS)</label>
+            <div class="controls">
+                <input type="text" id="g-path-from" placeholder="from">
+                <input type="text" id="g-path-to" placeholder="to">
+                <button onclick="graphFindPath()">Find</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button onclick="graphShow()">Show</button>
+            <button onclick="graphLoadExample()">Load Example</button>
+            <button onclick="graphClear()">Clear</button>
+        </div>
+        
+        <div id="output">Loading modules...</div>
+        <div id="cy-graph" class="cy-container"></div>
+    </div>
 
-        // Initialize Cytoscape
-        cy = cytoscape({
-            container: document.getElementById('cy'),
+    <!-- BINARY TREE TAB -->
+    <div id="tree-tab" class="tab-content">
+        <div class="info">Binary Search Tree with traversals</div>
+        
+        <div class="section">
+            <label>Insert / Remove / Find</label>
+            <div class="controls">
+                <input type="number" id="t-value" placeholder="value">
+                <button onclick="treeInsert()">Insert</button>
+                <button onclick="treeRemove()">Remove</button>
+                <button onclick="treeFind()">Find</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button onclick="treePreOrder()">Pre-Order</button>
+            <button onclick="treeInOrder()">In-Order</button>
+            <button onclick="treePostOrder()">Post-Order</button>
+            <button onclick="treeLoadExample()">Load Example</button>
+            <button onclick="treeClear()">Clear</button>
+        </div>
+        
+        <div id="tree-output" class="output-box" style="background:#1a1a2e;padding:1rem;border-radius:8px;font-family:monospace;min-height:50px;margin-bottom:1rem;">Ready</div>
+        <div id="cy-tree" class="cy-container"></div>
+    </div>
+
+    <!-- LINKED LIST TAB -->
+    <div id="list-tab" class="tab-content">
+        <div class="info">Ordered (sorted) linked list</div>
+        
+        <div class="section">
+            <label>Insert / Remove / Find</label>
+            <div class="controls">
+                <input type="number" id="l-value" placeholder="value">
+                <button onclick="listInsert()">Insert</button>
+                <button onclick="listRemove()">Remove</button>
+                <button onclick="listFind()">Find</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button onclick="listLoadExample()">Load Example</button>
+            <button onclick="listClear()">Clear</button>
+        </div>
+        
+        <div id="list-output" style="background:#1a1a2e;padding:1rem;border-radius:8px;font-family:monospace;min-height:50px;margin-bottom:1rem;">Ready</div>
+        <div id="list-viz" class="list-viz">(empty list)</div>
+    </div>
+
+    <!-- HASH TABLE TAB -->
+    <div id="hash-tab" class="tab-content">
+        <div class="info">Hash table with open addressing (linear probing)</div>
+        
+        <div class="section">
+            <label>Insert / Remove / Find</label>
+            <div class="controls">
+                <input type="number" id="h-value" placeholder="value">
+                <button onclick="hashInsert()">Insert</button>
+                <button onclick="hashRemove()">Remove</button>
+                <button onclick="hashContains()">Contains</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button onclick="hashLoadExample()">Load Example</button>
+            <button onclick="hashClear()">Clear</button>
+        </div>
+        
+        <div id="hash-output" style="background:#1a1a2e;padding:1rem;border-radius:8px;font-family:monospace;min-height:50px;margin-bottom:1rem;">Ready</div>
+        <div id="hash-viz" class="hash-viz"></div>
+    </div>
+
+    <!-- Load all WASM modules -->
+    <script src="web/graph.js"></script>
+    <script src="web/tree.js"></script>
+    <script src="web/list.js"></script>
+    <script src="web/hash.js"></script>
+    
+    <script>
+        // ========== GLOBALS ==========
+        let graph = null, tree = null, list = null, hash = null;
+        let cyGraph = null, cyTree = null;
+        let graphVertices = new Set(), graphEdges = [];
+        let hashValues = new Set(); // Track values in hash table for visualization
+        let modulesLoaded = 0;
+        const TOTAL_MODULES = 4;
+
+        function moduleLoaded() {
+            modulesLoaded++;
+            if (modulesLoaded === TOTAL_MODULES) {
+                document.getElementById('output').textContent = "All modules ready! Try 'Load Example' to get started.";
+            }
+        }
+
+        // ========== TAB SWITCHING ==========
+        function showTab(name) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.tab[onclick="showTab('${name}')"]`).classList.add('active');
+            document.getElementById(`${name}-tab`).classList.add('active');
+            
+            // Refresh visualizations when switching tabs
+            if (name === 'tree' && tree) updateTreeViz();
+            if (name === 'hash' && hash) updateHashViz();
+        }
+
+        // ========== GRAPH ==========
+        createGraphModule().then(Module => {
+            graph = new Module.Graph();
+            moduleLoaded();
+        });
+
+        cyGraph = cytoscape({
+            container: document.getElementById('cy-graph'),
             style: [
-                {
-                    selector: 'node',
-                    style: {
-                        'background-color': '#0f3460',
-                        'label': 'data(id)',
-                        'color': '#fff',
-                        'text-valign': 'center',
-                        'text-halign': 'center',
-                        'font-size': '14px',
-                        'width': 40,
-                        'height': 40,
-                        'border-width': 2,
-                        'border-color': '#00d9ff'
-                    }
-                },
-                {
-                    selector: 'edge',
-                    style: {
-                        'width': 2,
-                        'line-color': '#0f3460',
-                        'target-arrow-color': '#0f3460',
-                        'target-arrow-shape': 'triangle',
-                        'curve-style': 'bezier'
-                    }
-                },
-                {
-                    selector: '.highlighted',
-                    style: {
-                        'background-color': '#00d9ff',
-                        'line-color': '#00d9ff',
-                        'target-arrow-color': '#00d9ff',
-                        'border-color': '#fff'
-                    }
-                }
+                { selector: 'node', style: { 'background-color': '#0f3460', 'label': 'data(id)', 'color': '#fff', 'text-valign': 'center', 'text-halign': 'center', 'font-size': '14px', 'width': 40, 'height': 40, 'border-width': 2, 'border-color': '#00d9ff' }},
+                { selector: 'edge', style: { 'width': 2, 'line-color': '#0f3460', 'target-arrow-color': '#0f3460', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier' }},
+                { selector: '.highlighted', style: { 'background-color': '#00d9ff', 'line-color': '#00d9ff', 'target-arrow-color': '#00d9ff', 'border-color': '#fff' }}
             ],
             layout: { name: 'grid' },
             elements: []
         });
 
-        createGraphModule().then(Module => {
-            graph = new Module.Graph();
-            log("Ready! Click 'Load Example' to see a sample graph.");
-        });
-
-        function log(msg) {
-            document.getElementById('output').textContent = msg;
-        }
-
-        function isReady() {
-            if (!graph) {
-                log("Still loading... please wait.");
-                return false;
-            }
-            return true;
-        }
-
-        function updateVisualization() {
-            // Clear and rebuild Cytoscape elements
-            cy.elements().remove();
-            
-            // Add nodes
-            vertices.forEach(v => {
-                cy.add({ data: { id: v } });
-            });
-            
-            // Add edges
-            edges.forEach(([from, to]) => {
-                cy.add({ data: { id: `${from}-${to}`, source: from, target: to } });
-            });
-            
-            // Apply layout
-            cy.layout({ 
-                name: 'cose',
-                animate: true,
-                animationDuration: 500,
-                nodeRepulsion: 8000,
-                idealEdgeLength: 100
-            }).run();
-        }
-
-        function addVertex() {
-            if (!isReady()) return;
-            const v = document.getElementById('vertexInput').value.trim();
+        function graphLog(msg) { document.getElementById('output').textContent = msg; }
+        
+        function graphAddVertex() {
+            if (!graph) return graphLog("Loading...");
+            const v = document.getElementById('g-vertex').value.trim();
             if (!v) return;
-            if (vertices.has(v)) {
-                log(`Vertex "${v}" already exists.`);
-                return;
-            }
+            if (graphVertices.has(v)) return graphLog(`Vertex "${v}" exists`);
             graph.addVertex(v);
-            vertices.add(v);
-            document.getElementById('vertexInput').value = '';
-            log(`Added vertex: ${v}\nTotal vertices: ${graph.getNumVertices()}`);
-            updateVisualization();
+            graphVertices.add(v);
+            document.getElementById('g-vertex').value = '';
+            graphLog(`Added vertex: ${v}`);
+            updateGraphViz();
         }
 
-        function addEdge() {
-            if (!isReady()) return;
-            const from = document.getElementById('edgeFrom').value.trim();
-            const to = document.getElementById('edgeTo').value.trim();
+        function graphAddEdge() {
+            if (!graph) return graphLog("Loading...");
+            const from = document.getElementById('g-from').value.trim();
+            const to = document.getElementById('g-to').value.trim();
             if (!from || !to) return;
-            
-            // Auto-add vertices if they don't exist
-            if (!vertices.has(from)) {
-                graph.addVertex(from);
-                vertices.add(from);
-            }
-            if (!vertices.has(to)) {
-                graph.addVertex(to);
-                vertices.add(to);
-            }
-            
+            if (!graphVertices.has(from)) { graph.addVertex(from); graphVertices.add(from); }
+            if (!graphVertices.has(to)) { graph.addVertex(to); graphVertices.add(to); }
             graph.addEdge(from, to);
-            edges.push([from, to]);
-            document.getElementById('edgeFrom').value = '';
-            document.getElementById('edgeTo').value = '';
-            log(`Added edge: ${from} → ${to}`);
-            updateVisualization();
+            graphEdges.push([from, to]);
+            document.getElementById('g-from').value = '';
+            document.getElementById('g-to').value = '';
+            graphLog(`Added edge: ${from} → ${to}`);
+            updateGraphViz();
         }
 
-        function findPath() {
-            if (!isReady()) return;
-            const from = document.getElementById('pathFrom').value.trim();
-            const to = document.getElementById('pathTo').value.trim();
+        function graphFindPath() {
+            if (!graph) return graphLog("Loading...");
+            const from = document.getElementById('g-path-from').value.trim();
+            const to = document.getElementById('g-path-to').value.trim();
             if (!from || !to) return;
-            
-            // Clear previous highlights
-            cy.elements().removeClass('highlighted');
-            
+            cyGraph.elements().removeClass('highlighted');
             const pathVec = graph.getPath(from, to);
             const path = [];
-            for (let i = 0; i < pathVec.size(); i++) {
-                path.push(pathVec.get(i));
-            }
+            for (let i = 0; i < pathVec.size(); i++) path.push(pathVec.get(i));
             pathVec.delete();
-            
             if (path.length === 0) {
-                log(`No path found from "${from}" to "${to}"`);
+                graphLog(`No path found from "${from}" to "${to}"`);
             } else {
-                log(`Path: ${path.join(' → ')}`);
-                
-                // Highlight path nodes and edges
+                graphLog(`Path: ${path.join(' → ')}`);
                 path.forEach((node, i) => {
-                    cy.getElementById(node).addClass('highlighted');
-                    if (i < path.length - 1) {
-                        const edgeId = `${path[i]}-${path[i+1]}`;
-                        cy.getElementById(edgeId).addClass('highlighted');
-                    }
+                    cyGraph.getElementById(node).addClass('highlighted');
+                    if (i < path.length - 1) cyGraph.getElementById(`${path[i]}-${path[i+1]}`).addClass('highlighted');
                 });
             }
         }
 
-        function showGraph() {
-            if (!isReady()) return;
-            cy.elements().removeClass('highlighted');
-            log(graph.toString() || "(empty graph)");
-            updateVisualization();
+        function graphShow() {
+            if (!graph) return graphLog("Loading...");
+            cyGraph.elements().removeClass('highlighted');
+            graphLog(graph.toString() || "(empty)");
+            updateGraphViz();
         }
 
-        function clearGraph() {
-            if (!isReady()) return;
-            // Create new graph instance
+        function graphClear() {
+            if (!graph) return;
             graph.delete();
             graph = null;
             createGraphModule().then(Module => {
                 graph = new Module.Graph();
-                vertices.clear();
-                edges = [];
-                cy.elements().remove();
-                log("Graph cleared.");
+                graphVertices.clear();
+                graphEdges = [];
+                cyGraph.elements().remove();
+                graphLog("Cleared.");
             });
         }
 
-        function loadExample() {
-            if (!isReady()) return;
-            
-            // Clear existing
-            vertices.clear();
-            edges = [];
+        function graphLoadExample() {
+            if (!graph) return;
+            graphVertices.clear();
+            graphEdges = [];
             graph.delete();
             graph = null;
-            
             createGraphModule().then(Module => {
                 graph = new Module.Graph();
-                
-                // Load the example graph from Graph.hpp comments
-                const verts = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
-                verts.forEach(v => {
-                    graph.addVertex(v);
-                    vertices.add(v);
+                ['a','b','c','d','e','f','g','h','i','j'].forEach(v => { graph.addVertex(v); graphVertices.add(v); });
+                [['a','b'],['a','c'],['a','d'],['b','e'],['c','h'],['d','g'],['e','f'],['f','g'],['f','i'],['f','j'],['g','h'],['g','i'],['i','j']].forEach(([f,t]) => {
+                    graph.addEdge(f, t); graph.addEdge(t, f);
+                    graphEdges.push([f, t]); graphEdges.push([t, f]);
                 });
-                
-                // Bidirectional edges
-                const edgeList = [
-                    ['a','b'], ['a','c'], ['a','d'],
-                    ['b','e'], ['c','h'], ['d','g'],
-                    ['e','f'], ['f','g'], ['f','i'], ['f','j'],
-                    ['g','h'], ['g','i'], ['i','j']
-                ];
-                edgeList.forEach(([from, to]) => {
-                    graph.addEdge(from, to);
-                    graph.addEdge(to, from);
-                    edges.push([from, to]);
-                    edges.push([to, from]);
-                });
-                
-                log("Loaded example graph! Try finding a path from 'a' to 'j'.");
-                updateVisualization();
+                graphLog("Example loaded! Try finding path from 'a' to 'j'");
+                updateGraphViz();
             });
+        }
+
+        function updateGraphViz() {
+            cyGraph.elements().remove();
+            graphVertices.forEach(v => cyGraph.add({ data: { id: v } }));
+            graphEdges.forEach(([f, t]) => cyGraph.add({ data: { id: `${f}-${t}`, source: f, target: t } }));
+            cyGraph.layout({ name: 'cose', animate: true, animationDuration: 500, nodeRepulsion: 8000 }).run();
+        }
+
+        // ========== BINARY TREE ==========
+        createTreeModule().then(Module => {
+            tree = new Module.BinaryTree();
+            moduleLoaded();
+        });
+
+        cyTree = cytoscape({
+            container: document.getElementById('cy-tree'),
+            style: [
+                { selector: 'node', style: { 'background-color': '#0f3460', 'label': 'data(id)', 'color': '#fff', 'text-valign': 'center', 'text-halign': 'center', 'font-size': '14px', 'width': 40, 'height': 40, 'border-width': 2, 'border-color': '#00d9ff' }},
+                { selector: 'edge', style: { 'width': 3, 'line-color': '#00d9ff', 'curve-style': 'unbundled-bezier', 'control-point-distances': [0], 'control-point-weights': [0.5] }},
+                { selector: '.highlighted', style: { 'background-color': '#00d9ff', 'border-color': '#fff' }}
+            ],
+            layout: { name: 'preset' },
+            elements: []
+        });
+
+        function treeLog(msg) { document.getElementById('tree-output').textContent = msg; }
+
+        function treeInsert() {
+            if (!tree) return treeLog("Loading...");
+            const v = parseInt(document.getElementById('t-value').value);
+            if (isNaN(v)) return;
+            tree.insert(v);
+            document.getElementById('t-value').value = '';
+            treeLog(`Inserted: ${v} | Nodes: ${tree.nodeCount()} | Height: ${tree.height()}`);
+            updateTreeViz();
+        }
+
+        function treeRemove() {
+            if (!tree) return treeLog("Loading...");
+            const v = parseInt(document.getElementById('t-value').value);
+            if (isNaN(v)) return;
+            tree.remove(v);
+            document.getElementById('t-value').value = '';
+            treeLog(`Removed: ${v} | Nodes: ${tree.nodeCount()}`);
+            updateTreeViz();
+        }
+
+        function treeFind() {
+            if (!tree) return treeLog("Loading...");
+            const v = parseInt(document.getElementById('t-value').value);
+            if (isNaN(v)) return;
+            const found = tree.find(v);
+            treeLog(found ? `Found: ${v}` : `Not found: ${v}`);
+            cyTree.elements().removeClass('highlighted');
+            if (found) cyTree.getElementById(String(v)).addClass('highlighted');
+        }
+
+        function treePreOrder() { if (tree) treeLog(`Pre-order: ${tree.preOrder() || '(empty)'}`); }
+        function treeInOrder() { if (tree) treeLog(`In-order: ${tree.inOrder() || '(empty)'}`); }
+        function treePostOrder() { if (tree) treeLog(`Post-order: ${tree.postOrder() || '(empty)'}`); }
+
+        function treeClear() {
+            if (!tree) return;
+            tree.delete();
+            tree = null;
+            createTreeModule().then(Module => {
+                tree = new Module.BinaryTree();
+                cyTree.elements().remove();
+                treeLog("Cleared.");
+            });
+        }
+
+        function treeLoadExample() {
+            if (!tree) return treeLog("Loading...");
+            tree.delete();
+            tree = null;
+            createTreeModule().then(Module => {
+                tree = new Module.BinaryTree();
+                // Insert values to create an interesting tree
+                [50, 25, 75, 10, 35, 60, 90, 5, 15, 30, 40].forEach(v => tree.insert(v));
+                treeLog(`Example loaded! Nodes: ${tree.nodeCount()} | Height: ${tree.height()}`);
+                updateTreeViz();
+            });
+        }
+
+        function updateTreeViz() {
+            cyTree.elements().remove();
+            const preorder = tree.preOrder().trim();
+            const inorder = tree.inOrder().trim();
+            if (!preorder || !inorder) return;
+            
+            const preArr = preorder.split(' ').map(Number);
+            const inArr = inorder.split(' ').map(Number);
+            
+            const nodes = [];
+            const edges = [];
+            
+            // Reconstruct BST from pre-order and in-order traversals
+            function buildTree(preorder, inorder, parent = null, isLeft = false, depth = 0, xPos = 300) {
+                if (preorder.length === 0) return;
+                
+                const rootVal = preorder[0];
+                const rootIdx = inorder.indexOf(rootVal);
+                const nodeId = String(rootVal);
+                
+                const xSpread = 250 / Math.pow(2, depth);
+                const x = parent ? (isLeft ? parent.x - xSpread : parent.x + xSpread) : 300;
+                const y = depth * 70 + 40;
+                
+                nodes.push({ data: { id: nodeId }, position: { x, y } });
+                if (parent) edges.push({ data: { id: `e${parent.id}-${nodeId}`, source: parent.id, target: nodeId } });
+                
+                const leftInorder = inorder.slice(0, rootIdx);
+                const rightInorder = inorder.slice(rootIdx + 1);
+                const leftPreorder = preorder.slice(1, 1 + leftInorder.length);
+                const rightPreorder = preorder.slice(1 + leftInorder.length);
+                
+                buildTree(leftPreorder, leftInorder, { id: nodeId, x, y }, true, depth + 1);
+                buildTree(rightPreorder, rightInorder, { id: nodeId, x, y }, false, depth + 1);
+            }
+            
+            buildTree(preArr, inArr);
+            nodes.forEach(n => cyTree.add(n));
+            edges.forEach(e => cyTree.add(e));
+        }
+
+        // ========== LINKED LIST ==========
+        createListModule().then(Module => {
+            list = new Module.LinkedList();
+            moduleLoaded();
+        });
+
+        function listLog(msg) { document.getElementById('list-output').textContent = msg; }
+
+        function listInsert() {
+            if (!list) return listLog("Loading...");
+            const v = parseInt(document.getElementById('l-value').value);
+            if (isNaN(v)) return;
+            list.insert(v);
+            document.getElementById('l-value').value = '';
+            listLog(`Inserted: ${v} | Size: ${list.size()}`);
+            updateListViz();
+        }
+
+        function listRemove() {
+            if (!list) return listLog("Loading...");
+            const v = parseInt(document.getElementById('l-value').value);
+            if (isNaN(v)) return;
+            list.remove(v);
+            document.getElementById('l-value').value = '';
+            listLog(`Removed: ${v} | Size: ${list.size()}`);
+            updateListViz();
+        }
+
+        function listFind() {
+            if (!list) return listLog("Loading...");
+            const v = parseInt(document.getElementById('l-value').value);
+            if (isNaN(v)) return;
+            const idx = list.find(v);
+            listLog(idx >= 0 ? `Found ${v} at index ${idx}` : `Not found: ${v}`);
+            updateListViz(idx >= 0 ? v : null);
+        }
+
+        function listClear() {
+            if (!list) return;
+            list.clear();
+            listLog("Cleared.");
+            updateListViz();
+        }
+
+        function listLoadExample() {
+            if (!list) return listLog("Loading...");
+            list.clear();
+            // Insert values (will be auto-sorted)
+            [42, 17, 89, 3, 56, 28, 91, 64, 12, 73].forEach(v => list.insert(v));
+            listLog(`Example loaded! Size: ${list.size()} (values auto-sorted)`);
+            updateListViz();
+        }
+
+        function updateListViz(highlight = null) {
+            const container = document.getElementById('list-viz');
+            if (!list || list.empty()) {
+                container.innerHTML = '(empty list)';
+                return;
+            }
+            const all = list.getAll().split(' ').map(Number);
+            container.innerHTML = all.map((v, i) => 
+                `<div class="list-node"><div class="list-node-val${v === highlight ? ' highlighted-node' : ''}">${v}</div>${i < all.length - 1 ? '<span class="list-arrow">→</span>' : ''}</div>`
+            ).join('');
+        }
+
+        // ========== HASH TABLE ==========
+        createHashModule().then(Module => {
+            hash = new Module.Hashtable(11);
+            moduleLoaded();
+            updateHashViz();
+        });
+
+        function hashLog(msg) { document.getElementById('hash-output').textContent = msg; }
+
+        function hashInsert() {
+            if (!hash) return hashLog("Loading...");
+            const v = parseInt(document.getElementById('h-value').value);
+            if (isNaN(v)) return;
+            hash.insert(v);
+            hashValues.add(v);
+            document.getElementById('h-value').value = '';
+            hashLog(`Inserted: ${v} at index ${hash.indexOf(v)} | Size: ${hash.size()}/${hash.capacity()}`);
+            updateHashViz();
+        }
+
+        function hashRemove() {
+            if (!hash) return hashLog("Loading...");
+            const v = parseInt(document.getElementById('h-value').value);
+            if (isNaN(v)) return;
+            hash.remove(v);
+            hashValues.delete(v);
+            document.getElementById('h-value').value = '';
+            hashLog(`Removed: ${v} | Size: ${hash.size()}`);
+            updateHashViz();
+        }
+
+        function hashContains() {
+            if (!hash) return hashLog("Loading...");
+            const v = parseInt(document.getElementById('h-value').value);
+            if (isNaN(v)) return;
+            const found = hash.contains(v);
+            const idx = hash.indexOf(v);
+            hashLog(found ? `Found ${v} at index ${idx}` : `Not found: ${v}`);
+            updateHashViz(found ? idx : null);
+        }
+
+        function hashClear() {
+            if (!hash) return;
+            hash.clear();
+            hashValues.clear();
+            hashLog("Cleared.");
+            updateHashViz();
+        }
+
+        function hashLoadExample() {
+            if (!hash) return hashLog("Loading...");
+            hash.clear();
+            hashValues.clear();
+            // Insert some values to demonstrate hashing
+            [15, 27, 36, 42, 58, 63, 79].forEach(v => {
+                hash.insert(v);
+                hashValues.add(v);
+            });
+            hashLog(`Example loaded! Size: ${hash.size()}/${hash.capacity()}`);
+            updateHashViz();
+        }
+
+        function updateHashViz(highlightIdx = null) {
+            const container = document.getElementById('hash-viz');
+            if (!hash) return;
+            const cap = hash.capacity();
+            
+            // Build a map of slot index -> value
+            const slotMap = new Map();
+            hashValues.forEach(v => {
+                if (hash.contains(v)) {
+                    const idx = hash.indexOf(v);
+                    if (idx >= 0) slotMap.set(idx, v);
+                }
+            });
+            
+            let html = '';
+            for (let i = 0; i < cap; i++) {
+                const value = slotMap.get(i);
+                const hasValue = value !== undefined;
+                const isHighlighted = i === highlightIdx;
+                html += `<div class="hash-slot${hasValue ? ' filled' : ''}${isHighlighted ? ' highlighted-node' : ''}">
+                    <div class="hash-slot-idx">[${i}]</div>
+                    ${hasValue ? `<div class="hash-slot-val">${value}</div>` : ''}
+                </div>`;
+            }
+            container.innerHTML = html;
         }
     </script>
 </body>
