@@ -165,6 +165,21 @@
             color: #00d9ff;
             font-weight: bold;
         }
+        .hash-slot.collision {
+            border-color: #ff9f43;
+        }
+        .hash-slot.collision .hash-slot-val {
+            color: #ff9f43;
+        }
+        .hash-slot.hash-target {
+            border-color: #ff6b6b;
+            border-style: dashed;
+        }
+        .hash-slot.hash-target::after {
+            content: '←hash';
+            font-size: 0.6rem;
+            color: #ff6b6b;
+        }
 
         .highlighted-node {
             background-color: #00d9ff !important;
@@ -648,21 +663,34 @@
             if (!hash) return hashLog("Loading...");
             const v = parseInt(document.getElementById('h-value').value);
             if (isNaN(v)) return;
+            
+            const cap = hash.capacity();
+            const expectedIdx = v % cap; // Hash function: v mod capacity
+            
             hash.insert(v);
             hashValues.add(v);
+            
+            const actualIdx = hash.indexOf(v);
             document.getElementById('h-value').value = '';
-            hashLog(`Inserted: ${v} at index ${hash.indexOf(v)} | Size: ${hash.size()}/${hash.capacity()}`);
-            updateHashViz();
+            
+            // Show hash calculation and if collision/probing occurred
+            if (expectedIdx === actualIdx) {
+                hashLog(`Inserted: ${v}\nhash(${v}) = ${v} % ${cap} = ${expectedIdx} ✓\nSize: ${hash.size()}/${cap}`);
+            } else {
+                hashLog(`Inserted: ${v}\nhash(${v}) = ${v} % ${cap} = ${expectedIdx} → collision!\nProbed to index ${actualIdx}\nSize: ${hash.size()}/${cap}`);
+            }
+            updateHashViz(actualIdx, expectedIdx);
         }
 
         function hashRemove() {
             if (!hash) return hashLog("Loading...");
             const v = parseInt(document.getElementById('h-value').value);
             if (isNaN(v)) return;
+            const idx = hash.indexOf(v);
             hash.remove(v);
             hashValues.delete(v);
             document.getElementById('h-value').value = '';
-            hashLog(`Removed: ${v} | Size: ${hash.size()}`);
+            hashLog(`Removed: ${v} from index ${idx}\nSize: ${hash.size()}/${hash.capacity()}`);
             updateHashViz();
         }
 
@@ -672,8 +700,19 @@
             if (isNaN(v)) return;
             const found = hash.contains(v);
             const idx = hash.indexOf(v);
-            hashLog(found ? `Found ${v} at index ${idx}` : `Not found: ${v}`);
-            updateHashViz(found ? idx : null);
+            const cap = hash.capacity();
+            const expectedIdx = v % cap;
+            
+            if (found) {
+                if (expectedIdx === idx) {
+                    hashLog(`Found: ${v} at index ${idx}\nhash(${v}) = ${v} % ${cap} = ${expectedIdx} (no collision)`);
+                } else {
+                    hashLog(`Found: ${v} at index ${idx}\nhash(${v}) = ${v} % ${cap} = ${expectedIdx}\nWas probed due to collision`);
+                }
+            } else {
+                hashLog(`Not found: ${v}\nhash(${v}) = ${v} % ${cap} = ${expectedIdx}`);
+            }
+            updateHashViz(found ? idx : null, expectedIdx);
         }
 
         function hashClear() {
@@ -688,16 +727,17 @@
             if (!hash) return hashLog("Loading...");
             hash.clear();
             hashValues.clear();
-            // Insert some values to demonstrate hashing
-            [15, 27, 36, 42, 58, 63, 79].forEach(v => {
+            // Insert values that will cause collisions (some share same hash)
+            // With capacity 11: 15%11=4, 26%11=4 (collision!), 37%11=4 (collision!)
+            [15, 26, 37, 5, 16, 42, 53].forEach(v => {
                 hash.insert(v);
                 hashValues.add(v);
             });
-            hashLog(`Example loaded! Size: ${hash.size()}/${hash.capacity()}`);
+            hashLog(`Example loaded with collisions!\n15, 26, 37 all hash to index 4\nSize: ${hash.size()}/${hash.capacity()}`);
             updateHashViz();
         }
 
-        function updateHashViz(highlightIdx = null) {
+        function updateHashViz(highlightIdx = null, hashIdx = null) {
             const container = document.getElementById('hash-viz');
             if (!hash) return;
             const cap = hash.capacity();
@@ -707,18 +747,30 @@
             hashValues.forEach(v => {
                 if (hash.contains(v)) {
                     const idx = hash.indexOf(v);
-                    if (idx >= 0) slotMap.set(idx, v);
+                    if (idx >= 0) {
+                        const expectedIdx = v % cap;
+                        slotMap.set(idx, { value: v, collision: idx !== expectedIdx });
+                    }
                 }
             });
             
             let html = '';
             for (let i = 0; i < cap; i++) {
-                const value = slotMap.get(i);
-                const hasValue = value !== undefined;
+                const slot = slotMap.get(i);
+                const hasValue = slot !== undefined;
                 const isHighlighted = i === highlightIdx;
-                html += `<div class="hash-slot${hasValue ? ' filled' : ''}${isHighlighted ? ' highlighted-node' : ''}">
+                const isHashTarget = i === hashIdx && hashIdx !== highlightIdx;
+                const hasCollision = hasValue && slot.collision;
+                
+                let classes = 'hash-slot';
+                if (hasValue) classes += ' filled';
+                if (hasCollision) classes += ' collision';
+                if (isHighlighted) classes += ' highlighted-node';
+                if (isHashTarget) classes += ' hash-target';
+                
+                html += `<div class="${classes}">
                     <div class="hash-slot-idx">[${i}]</div>
-                    ${hasValue ? `<div class="hash-slot-val">${value}</div>` : ''}
+                    ${hasValue ? `<div class="hash-slot-val">${slot.value}</div>` : ''}
                 </div>`;
             }
             container.innerHTML = html;
