@@ -2,7 +2,9 @@
 #define GRAPH_H
 #include <iostream>
 #include <deque>
+#include <set>
 #include <unordered_map>
+#include <stack>
 #include <unordered_set>
 #include <vector>
 
@@ -71,12 +73,12 @@ Graph<T>::Graph(){
 }
 
 /*********************************************
-* Constructs an empty graph with a given max number of vertices
+* Constructs an empty graph with a given max number of verticies
 * 
 *********************************************/
 template<typename T>
-Graph<T>::Graph(int maxVertices){
-  maxVerts = maxVertices;
+Graph<T>::Graph(int maxVerticies){
+  maxVerts = maxVerticies;
 }
 
 /*********************************************
@@ -121,7 +123,7 @@ int Graph<T>::getNumVertices() const {
 *********************************************/
 template <typename T>
 bool Graph<T>::vertexExists(const T& item) const {
-  return vertices.find(item) != vertices.end(); // returns whether item is contained within the map.
+  return vertices.contains(item); // returns whether item is contained within the map.
 } 
 
 
@@ -171,14 +173,14 @@ void Graph<T>::getPath(std::deque<T>& solution, std::unordered_set<T>& visited, 
     }
     else {
       // If the neighbor isn't the destination, then check if this neighbor has been discovered yet
-      if (visited.find(vertices[curr][i]) == visited.end()) {
+      if (!visited.contains(vertices[curr][i])) {
         // Add the neighbor into the discovered container
         visited.insert(vertices[curr][i]);
         // Recursively call getPath again. Pass in appropriate arguments. The current neighbor becomes the new curr
         getPath(solution, visited, found, vertices[curr][i], target);
         // Now that the recursive call has returned, check if a solution was found
         if (found) {
-          // i ended up having to send it straight to the solution here not to the discover set.
+          // i endedup having to send it straight to the solution here not to the discover set.
           solution.push_front(vertices[curr][i]);
           return;
         }
