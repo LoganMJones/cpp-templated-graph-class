@@ -2,7 +2,7 @@
 
 A collection of C++ data structure implementations compiled to WebAssembly for interactive browser demos.
 
-**[Live Demo](https://loganmjones.github.io/cpp-templated-graph-class/)** - Try them in your browser
+**[Live Demo](https://loganmjones.github.io/cpp-exploring-datastructures-and-algorithms/)** - Try them in your browser
 
 ## Data Structures
 
