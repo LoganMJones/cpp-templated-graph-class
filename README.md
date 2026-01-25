@@ -2,7 +2,7 @@
 
 A header-only C++ templated graph implementation using an adjacency list representation.
 
-**[Live Demo](https://loganmjones.github.io/cpp-templated-graph-class/web/)** - Try it in your browser (WebAssembly)
+**[Live Demo](https://loganmjones.github.io/cpp-templated-graph-class/)** - Try it in your browser (WebAssembly)
 
 ## Features
 
@@ -73,7 +73,7 @@ Requires C++17 for structured bindings.
 
 ## WebAssembly Demo
 
-The graph class is also compiled to WebAssembly for browser use. See the [live demo](https://loganmjones.github.io/cpp-templated-graph-class/web/).
+The graph class is also compiled to WebAssembly for browser use. See the [live demo](https://loganmjones.github.io/cpp-templated-graph-class/).
 
 To rebuild the WASM version (requires [Emscripten](https://emscripten.org/docs/getting_started/downloads.html)):
 
