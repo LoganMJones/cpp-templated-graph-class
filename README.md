@@ -1,5 +1,9 @@
 # Data Structures & Algorithms
 
+**Authorship note:**
+I implemented the core C++ data structures and algorithms in this repository.
+The WebAssembly / web visualization layer was largely scaffolded with AI assistance (Cursor) and is intended solely as a demonstration interface.
+
 A collection of C++ data structure implementations compiled to WebAssembly for interactive browser demos.
 
 **[Live Demo](https://loganmjones.github.io/cpp-exploring-datastructures-and-algorithms/)** - Try them in your browser
