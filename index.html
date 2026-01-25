@@ -454,7 +454,7 @@
         cyTree = cytoscape({
             container: document.getElementById('cy-tree'),
             style: [
-                { selector: 'node', style: { 'background-color': '#0f3460', 'label': 'data(id)', 'color': '#fff', 'text-valign': 'center', 'text-halign': 'center', 'font-size': '14px', 'width': 40, 'height': 40, 'border-width': 2, 'border-color': '#00d9ff' }},
+                { selector: 'node', style: { 'background-color': '#0f3460', 'label': 'data(label)', 'color': '#fff', 'text-valign': 'center', 'text-halign': 'center', 'font-size': '14px', 'width': 40, 'height': 40, 'border-width': 2, 'border-color': '#00d9ff' }},
                 { selector: 'edge', style: { 'width': 3, 'line-color': '#00d9ff', 'curve-style': 'unbundled-bezier', 'control-point-distances': [0], 'control-point-weights': [0.5] }},
                 { selector: '.highlighted', style: { 'background-color': '#00d9ff', 'border-color': '#fff' }}
             ],
@@ -533,9 +533,10 @@
             
             const nodes = [];
             const edges = [];
+            let nodeCounter = 0; // Unique ID counter to handle duplicates
             
             // Reconstruct BST from pre-order and in-order traversals
-            function buildTree(preorder, inorder, parent = null, isLeft = false, depth = 0, xPos = 300) {
+            function buildTree(preorder, inorder, parent = null, isLeft = false, depth = 0) {
                 if (preorder.length === 0 || inorder.length === 0) return;
                 
                 const rootVal = preorder[0];
@@ -544,13 +545,15 @@
                 // Guard against indexOf returning -1 (value not found)
                 if (rootIdx === -1) return;
                 
-                const nodeId = String(rootVal);
+                // Use unique ID to handle duplicate values
+                const nodeId = `n${nodeCounter++}`;
                 
                 const xSpread = 250 / Math.pow(2, depth);
                 const x = parent ? (isLeft ? parent.x - xSpread : parent.x + xSpread) : 300;
                 const y = depth * 70 + 40;
                 
-                nodes.push({ data: { id: nodeId }, position: { x, y } });
+                // Store value as label, use unique nodeId for connections
+                nodes.push({ data: { id: nodeId, label: String(rootVal) }, position: { x, y } });
                 if (parent) edges.push({ data: { id: `e${parent.id}-${nodeId}`, source: parent.id, target: nodeId } });
                 
                 const leftInorder = inorder.slice(0, rootIdx);
