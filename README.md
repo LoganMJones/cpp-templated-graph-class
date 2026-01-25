@@ -2,6 +2,8 @@
 
 A header-only C++ templated graph implementation using an adjacency list representation.
 
+**[Live Demo](https://YOUR_USERNAME.github.io/cpp-templated-graph-class/web/)** - Try it in your browser (WebAssembly)
+
 ## Features
 
 - **Templated** - Works with any data type (`char`, `int`, `std::string`, custom types)
@@ -68,3 +70,13 @@ g++ -std=c++17 -o main main.cpp
 ```
 
 Requires C++17 for structured bindings.
+
+## WebAssembly Demo
+
+The graph class is also compiled to WebAssembly for browser use. See the [live demo](https://YOUR_USERNAME.github.io/cpp-templated-graph-class/web/).
+
+To rebuild the WASM version (requires [Emscripten](https://emscripten.org/docs/getting_started/downloads.html)):
+
+```bash
+./build_wasm.sh
+```

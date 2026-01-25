@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graph Demo (WebAssembly)</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+            background: #1a1a2e;
+            color: #eee;
+        }
+        h1 { color: #00d9ff; }
+        .controls {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+        input, button {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        input {
+            background: #16213e;
+            color: #eee;
+            border: 1px solid #0f3460;
+        }
+        button {
+            background: #0f3460;
+            color: #00d9ff;
+            cursor: pointer;
+        }
+        button:hover { background: #1a4a7a; }
+        #output {
+            background: #16213e;
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            min-height: 200px;
+        }
+        .section { margin-bottom: 1.5rem; }
+        label { display: block; margin-bottom: 0.5rem; color: #888; }
+    </style>
+</head>
+<body>
+    <h1>Graph Demo</h1>
+    <p>C++ Graph class compiled to WebAssembly</p>
+
+    <div class="section">
+        <label>Add Vertex</label>
+        <div class="controls">
+            <input type="text" id="vertexInput" placeholder="vertex name">
+            <button onclick="addVertex()">Add Vertex</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <label>Add Edge (directed)</label>
+        <div class="controls">
+            <input type="text" id="edgeFrom" placeholder="from">
+            <input type="text" id="edgeTo" placeholder="to">
+            <button onclick="addEdge()">Add Edge</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <label>Find Path</label>
+        <div class="controls">
+            <input type="text" id="pathFrom" placeholder="from">
+            <input type="text" id="pathTo" placeholder="to">
+            <button onclick="findPath()">Find Path</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <button onclick="showGraph()">Show Graph</button>
+        <button onclick="loadExample()">Load Example</button>
+    </div>
+
+    <div id="output">Loading WebAssembly...</div>
+
+    <script src="graph.js"></script>
+    <script>
+        let graph = null;
+
+        createGraphModule().then(Module => {
+            graph = new Module.Graph();
+            log("Ready! Graph initialized.");
+        });
+
+        function log(msg) {
+            document.getElementById('output').textContent = msg;
+        }
+
+        function isReady() {
+            if (!graph) {
+                log("Still loading... please wait.");
+                return false;
+            }
+            return true;
+        }
+
+        function addVertex() {
+            if (!isReady()) return;
+            const v = document.getElementById('vertexInput').value.trim();
+            if (!v) return;
+            graph.addVertex(v);
+            document.getElementById('vertexInput').value = '';
+            log(`Added vertex: ${v}\nTotal vertices: ${graph.getNumVertices()}`);
+        }
+
+        function addEdge() {
+            if (!isReady()) return;
+            const from = document.getElementById('edgeFrom').value.trim();
+            const to = document.getElementById('edgeTo').value.trim();
+            if (!from || !to) return;
+            graph.addEdge(from, to);
+            document.getElementById('edgeFrom').value = '';
+            document.getElementById('edgeTo').value = '';
+            log(`Added edge: ${from} -> ${to}`);
+        }
+
+        function findPath() {
+            if (!isReady()) return;
+            const from = document.getElementById('pathFrom').value.trim();
+            const to = document.getElementById('pathTo').value.trim();
+            if (!from || !to) return;
+            
+            const pathVec = graph.getPath(from, to);
+            const path = [];
+            for (let i = 0; i < pathVec.size(); i++) {
+                path.push(pathVec.get(i));
+            }
+            pathVec.delete(); // Clean up C++ vector
+            
+            if (path.length === 0) {
+                log(`No path found from "${from}" to "${to}"`);
+            } else {
+                log(`Path: ${path.join(' -> ')}`);
+            }
+        }
+
+        function showGraph() {
+            if (!isReady()) return;
+            log(graph.toString() || "(empty graph)");
+        }
+
+        function loadExample() {
+            if (!isReady()) return;
+            // Load the example graph from Graph.hpp comments
+            const vertices = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+            vertices.forEach(v => graph.addVertex(v));
+            
+            // Bidirectional edges
+            const edges = [
+                ['a','b'], ['a','c'], ['a','d'],
+                ['b','e'], ['c','h'], ['d','g'],
+                ['e','f'], ['f','g'], ['f','i'], ['f','j'],
+                ['g','h'], ['g','i'], ['i','j']
+            ];
+            edges.forEach(([from, to]) => {
+                graph.addEdge(from, to);
+                graph.addEdge(to, from);
+            });
+            
+            log("Loaded example graph!\n\n" + graph.toString());
+        }
+    </script>
+</body>
+</html>

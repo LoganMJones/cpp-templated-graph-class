@@ -23,3 +23,7 @@ main
 # Build directories
 build/
 cmake-build-*/
+
+# WebAssembly output (uncomment to ignore compiled files)
+# web/graph.js
+# web/graph.wasm
