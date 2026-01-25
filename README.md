@@ -16,6 +16,19 @@ A collection of C++ data structure implementations compiled to WebAssembly for i
 
 *Note: HeapKMergeSort requires a `BaseSort` base class (provided separately by course instructor).*
 
+## Repo Layout
+
+```
+├── *.hpp / *.h/.cpp   # C++ data structure implementations (authored)
+├── *_wasm.cpp         # Emscripten bindings for WASM compilation
+├── build_wasm.sh      # Script to compile all WASM modules
+├── index.html         # Web demo entry point
+├── web/               # Compiled WASM output (.js/.wasm)
+├── main.cpp           # Native C++ demo/test driver
+├── DESIGN_AND_GUARANTEES.md  # Detailed invariants, complexity, limitations
+└── README.md
+```
+
 ## Build
 
 Requires [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html).

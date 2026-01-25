@@ -200,7 +200,7 @@
 
     <!-- GRAPH TAB -->
     <div id="graph-tab" class="tab-content active">
-        <div class="info">Directed graph with DFS pathfinding</div>
+        <div class="info">Directed graph with DFS pathfinding (returns a path, not necessarily shortest)</div>
         
         <div class="section">
             <label>Add Vertex</label>
@@ -289,7 +289,7 @@
 
     <!-- HASH TABLE TAB -->
     <div id="hash-tab" class="tab-content">
-        <div class="info">Hash table with open addressing (linear probing)</div>
+        <div class="info">Hash table with open addressing (quadratic probing)</div>
         
         <div class="section">
             <label>Insert / Remove / Find</label>
@@ -407,7 +407,8 @@
             if (path.length === 0) {
                 graphLog(`No path found from "${from}" to "${to}"`);
             } else {
-                graphLog(`Path: ${path.join(' → ')}`);
+                const edgeCount = path.length - 1;
+                graphLog(`Path (${edgeCount} edge${edgeCount !== 1 ? 's' : ''}): ${path.join(' → ')}`);
                 path.forEach((node, i) => {
                     cyGraph.getElementById(node).addClass('highlighted');
                     if (i < path.length - 1) cyGraph.getElementById(`${path[i]}-${path[i+1]}`).addClass('highlighted');
@@ -506,7 +507,10 @@
             const found = tree.find(v);
             treeLog(found ? `Found: ${v}` : `Not found: ${v}`);
             cyTree.elements().removeClass('highlighted');
-            if (found) cyTree.getElementById(String(v)).addClass('highlighted');
+            if (found) {
+                // Find node by label value (nodes have unique IDs but label stores the value)
+                cyTree.nodes(`[label = "${v}"]`).addClass('highlighted');
+            }
         }
 
         function treePreOrder() { if (tree) treeLog(`Pre-order: ${tree.preOrder() || '(empty)'}`); }
