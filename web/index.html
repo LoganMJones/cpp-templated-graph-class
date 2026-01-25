@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Graph Demo (WebAssembly)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
     <style>
         * { box-sizing: border-box; }
         body {
             font-family: system-ui, -apple-system, sans-serif;
-            max-width: 800px;
+            max-width: 900px;
             margin: 0 auto;
             padding: 2rem;
             background: #1a1a2e;
@@ -44,10 +45,22 @@
             border-radius: 8px;
             font-family: monospace;
             white-space: pre-wrap;
-            min-height: 200px;
+            min-height: 60px;
+        }
+        #cy {
+            width: 100%;
+            height: 400px;
+            background: #16213e;
+            border-radius: 8px;
+            margin-top: 1rem;
         }
         .section { margin-bottom: 1.5rem; }
         label { display: block; margin-bottom: 0.5rem; color: #888; }
+        .main-buttons {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
     </style>
 </head>
 <body>
@@ -80,20 +93,70 @@
         </div>
     </div>
 
-    <div class="section">
+    <div class="section main-buttons">
         <button onclick="showGraph()">Show Graph</button>
         <button onclick="loadExample()">Load Example</button>
+        <button onclick="clearGraph()">Clear Graph</button>
     </div>
 
     <div id="output">Loading WebAssembly...</div>
+    <div id="cy"></div>
 
     <script src="graph.js"></script>
     <script>
         let graph = null;
+        let cy = null;
+        
+        // Track graph data for visualization
+        let vertices = new Set();
+        let edges = [];
+
+        // Initialize Cytoscape
+        cy = cytoscape({
+            container: document.getElementById('cy'),
+            style: [
+                {
+                    selector: 'node',
+                    style: {
+                        'background-color': '#0f3460',
+                        'label': 'data(id)',
+                        'color': '#fff',
+                        'text-valign': 'center',
+                        'text-halign': 'center',
+                        'font-size': '14px',
+                        'width': 40,
+                        'height': 40,
+                        'border-width': 2,
+                        'border-color': '#00d9ff'
+                    }
+                },
+                {
+                    selector: 'edge',
+                    style: {
+                        'width': 2,
+                        'line-color': '#0f3460',
+                        'target-arrow-color': '#0f3460',
+                        'target-arrow-shape': 'triangle',
+                        'curve-style': 'bezier'
+                    }
+                },
+                {
+                    selector: '.highlighted',
+                    style: {
+                        'background-color': '#00d9ff',
+                        'line-color': '#00d9ff',
+                        'target-arrow-color': '#00d9ff',
+                        'border-color': '#fff'
+                    }
+                }
+            ],
+            layout: { name: 'grid' },
+            elements: []
+        });
 
         createGraphModule().then(Module => {
             graph = new Module.Graph();
-            log("Ready! Graph initialized.");
+            log("Ready! Click 'Load Example' to see a sample graph.");
         });
 
         function log(msg) {
@@ -108,13 +171,43 @@
             return true;
         }
 
+        function updateVisualization() {
+            // Clear and rebuild Cytoscape elements
+            cy.elements().remove();
+            
+            // Add nodes
+            vertices.forEach(v => {
+                cy.add({ data: { id: v } });
+            });
+            
+            // Add edges
+            edges.forEach(([from, to]) => {
+                cy.add({ data: { id: `${from}-${to}`, source: from, target: to } });
+            });
+            
+            // Apply layout
+            cy.layout({ 
+                name: 'cose',
+                animate: true,
+                animationDuration: 500,
+                nodeRepulsion: 8000,
+                idealEdgeLength: 100
+            }).run();
+        }
+
         function addVertex() {
             if (!isReady()) return;
             const v = document.getElementById('vertexInput').value.trim();
             if (!v) return;
+            if (vertices.has(v)) {
+                log(`Vertex "${v}" already exists.`);
+                return;
+            }
             graph.addVertex(v);
+            vertices.add(v);
             document.getElementById('vertexInput').value = '';
             log(`Added vertex: ${v}\nTotal vertices: ${graph.getNumVertices()}`);
+            updateVisualization();
         }
 
         function addEdge() {
@@ -122,10 +215,23 @@
             const from = document.getElementById('edgeFrom').value.trim();
             const to = document.getElementById('edgeTo').value.trim();
             if (!from || !to) return;
+            
+            // Auto-add vertices if they don't exist
+            if (!vertices.has(from)) {
+                graph.addVertex(from);
+                vertices.add(from);
+            }
+            if (!vertices.has(to)) {
+                graph.addVertex(to);
+                vertices.add(to);
+            }
+            
             graph.addEdge(from, to);
+            edges.push([from, to]);
             document.getElementById('edgeFrom').value = '';
             document.getElementById('edgeTo').value = '';
-            log(`Added edge: ${from} -> ${to}`);
+            log(`Added edge: ${from} → ${to}`);
+            updateVisualization();
         }
 
         function findPath() {
@@ -134,44 +240,89 @@
             const to = document.getElementById('pathTo').value.trim();
             if (!from || !to) return;
             
+            // Clear previous highlights
+            cy.elements().removeClass('highlighted');
+            
             const pathVec = graph.getPath(from, to);
             const path = [];
             for (let i = 0; i < pathVec.size(); i++) {
                 path.push(pathVec.get(i));
             }
-            pathVec.delete(); // Clean up C++ vector
+            pathVec.delete();
             
             if (path.length === 0) {
                 log(`No path found from "${from}" to "${to}"`);
             } else {
-                log(`Path: ${path.join(' -> ')}`);
+                log(`Path: ${path.join(' → ')}`);
+                
+                // Highlight path nodes and edges
+                path.forEach((node, i) => {
+                    cy.getElementById(node).addClass('highlighted');
+                    if (i < path.length - 1) {
+                        const edgeId = `${path[i]}-${path[i+1]}`;
+                        cy.getElementById(edgeId).addClass('highlighted');
+                    }
+                });
             }
         }
 
         function showGraph() {
             if (!isReady()) return;
+            cy.elements().removeClass('highlighted');
             log(graph.toString() || "(empty graph)");
+            updateVisualization();
+        }
+
+        function clearGraph() {
+            if (!isReady()) return;
+            // Create new graph instance
+            graph.delete();
+            graph = null;
+            createGraphModule().then(Module => {
+                graph = new Module.Graph();
+                vertices.clear();
+                edges = [];
+                cy.elements().remove();
+                log("Graph cleared.");
+            });
         }
 
         function loadExample() {
             if (!isReady()) return;
-            // Load the example graph from Graph.hpp comments
-            const vertices = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
-            vertices.forEach(v => graph.addVertex(v));
             
-            // Bidirectional edges
-            const edges = [
-                ['a','b'], ['a','c'], ['a','d'],
-                ['b','e'], ['c','h'], ['d','g'],
-                ['e','f'], ['f','g'], ['f','i'], ['f','j'],
-                ['g','h'], ['g','i'], ['i','j']
-            ];
-            edges.forEach(([from, to]) => {
-                graph.addEdge(from, to);
-                graph.addEdge(to, from);
+            // Clear existing
+            vertices.clear();
+            edges = [];
+            graph.delete();
+            graph = null;
+            
+            createGraphModule().then(Module => {
+                graph = new Module.Graph();
+                
+                // Load the example graph from Graph.hpp comments
+                const verts = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+                verts.forEach(v => {
+                    graph.addVertex(v);
+                    vertices.add(v);
+                });
+                
+                // Bidirectional edges
+                const edgeList = [
+                    ['a','b'], ['a','c'], ['a','d'],
+                    ['b','e'], ['c','h'], ['d','g'],
+                    ['e','f'], ['f','g'], ['f','i'], ['f','j'],
+                    ['g','h'], ['g','i'], ['i','j']
+                ];
+                edgeList.forEach(([from, to]) => {
+                    graph.addEdge(from, to);
+                    graph.addEdge(to, from);
+                    edges.push([from, to]);
+                    edges.push([to, from]);
+                });
+                
+                log("Loaded example graph! Try finding a path from 'a' to 'j'.");
+                updateVisualization();
             });
-            
-            log("Loaded example graph!\n\n" + graph.toString());
         }
     </script>
 </body>
