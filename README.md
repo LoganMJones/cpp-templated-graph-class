@@ -11,7 +11,7 @@ A collection of C++ data structure implementations compiled to WebAssembly for i
 | **Graph** | `Graph.hpp` | Directed graph, DFS pathfinding | ✓ |
 | **Binary Search Tree** | `BinaryTree.hpp` | Insert, remove, find, traversals (pre/in/post order), height | ✓ |
 | **Ordered Linked List** | `LinkedList.hpp` | Auto-sorted insert, find, remove | ✓ |
-| **Hash Table** | `Hashtable.h/cpp` | Open addressing, linear probing, resize | ✓ |
+| **Hash Table** | `Hashtable.h/cpp` | Open addressing, quadratic probing, auto-resize | ✓ |
 | **Heap K-Way Merge Sort** | `HeapKMergeSort.hpp` | Min heap, K-way merge sort | — |
 
 *Note: HeapKMergeSort requires a `BaseSort` base class (provided separately by course instructor).*
