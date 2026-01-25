@@ -64,7 +64,7 @@ int main() {
 ## Build
 
 ```bash
-g++ -std=c++20 -o main main.cpp
+g++ -std=c++17 -o main main.cpp
 ```
 
-Requires C++20 for `std::unordered_map::contains()`.
+Requires C++17 for structured bindings.

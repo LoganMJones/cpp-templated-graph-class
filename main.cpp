@@ -83,9 +83,9 @@ int main() {
     std::deque<char> path1;
     g.getPath(path1, 'a', 'f');
     cout << "Path from 'a' to 'f': ";
-    for (const auto& node : path1) {
-        cout << node;
-        if (&node != &path1.back()) cout << " -> ";
+    for (size_t i = 0; i < path1.size(); i++) {
+        if (i > 0) cout << " -> ";
+        cout << path1[i];
     }
     cout << endl;
 
@@ -93,9 +93,9 @@ int main() {
     std::deque<char> path2;
     g.getPath(path2, 'a', 'j');
     cout << "Path from 'a' to 'j': ";
-    for (const auto& node : path2) {
-        cout << node;
-        if (&node != &path2.back()) cout << " -> ";
+    for (size_t i = 0; i < path2.size(); i++) {
+        if (i > 0) cout << " -> ";
+        cout << path2[i];
     }
     cout << endl;
 
@@ -103,9 +103,9 @@ int main() {
     std::deque<char> path3;
     g.getPath(path3, 'c', 'e');
     cout << "Path from 'c' to 'e': ";
-    for (const auto& node : path3) {
-        cout << node;
-        if (&node != &path3.back()) cout << " -> ";
+    for (size_t i = 0; i < path3.size(); i++) {
+        if (i > 0) cout << " -> ";
+        cout << path3[i];
     }
     cout << endl;
 
@@ -132,9 +132,9 @@ int main() {
     std::deque<std::string> cityPath;
     cityGraph.getPath(cityPath, "New York", "Los Angeles");
     cout << "Path from New York to Los Angeles: ";
-    for (const auto& city : cityPath) {
-        cout << city;
-        if (&city != &cityPath.back()) cout << " -> ";
+    for (size_t i = 0; i < cityPath.size(); i++) {
+        if (i > 0) cout << " -> ";
+        cout << cityPath[i];
     }
     cout << endl;
 
