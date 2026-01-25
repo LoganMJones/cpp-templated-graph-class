@@ -536,10 +536,14 @@
             
             // Reconstruct BST from pre-order and in-order traversals
             function buildTree(preorder, inorder, parent = null, isLeft = false, depth = 0, xPos = 300) {
-                if (preorder.length === 0) return;
+                if (preorder.length === 0 || inorder.length === 0) return;
                 
                 const rootVal = preorder[0];
                 const rootIdx = inorder.indexOf(rootVal);
+                
+                // Guard against indexOf returning -1 (value not found)
+                if (rootIdx === -1) return;
+                
                 const nodeId = String(rootVal);
                 
                 const xSpread = 250 / Math.pow(2, depth);
